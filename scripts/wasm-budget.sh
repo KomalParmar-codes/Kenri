@@ -2,7 +2,14 @@
 set -euo pipefail
 
 OUT_WASM="packages/engine/cmd/wasm/kenri.wasm"
-MAX_BROTLI_BYTES=$((1200 * 1024)) # 1.2 MB brotli budget (ADR-0001 / ADR-0002)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MAX_BROTLI_BYTES="$(cat "$SCRIPT_DIR/wasm-budget-bytes.txt")"
+MAX_BROTLI_BYTES="${MAX_BROTLI_BYTES%$'\r'}"
+
+if [[ ! "$MAX_BROTLI_BYTES" =~ ^[1-9][0-9]*$ ]]; then
+  echo "ERROR: scripts/wasm-budget-bytes.txt must contain a positive integer" >&2
+  exit 1
+fi
 
 GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o "$OUT_WASM" ./packages/engine/cmd/wasm
 RAW_BYTES=$(wc -c < "$OUT_WASM" | tr -d ' ')
